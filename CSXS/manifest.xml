@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.motionhelper.ae" 
+                   ExtensionBundleVersion="1.0.0" ExtensionBundleName="Motion Helper"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  
+  <Author>Your Name</Author>
+  <Contact mailto="your.email@example.com"/>
+  <Legal href="http://www.yourwebsite.com"/>
+  <Abstract href="http://www.yourwebsite.com">Motion Graphics Helper for After Effects</Abstract>
+  
+  <ExtensionList>
+    <Extension Id="com.motionhelper.ae.panel" Version="1.0.0"/>
+  </ExtensionList>
+  
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="AEFT" Version="[17.0,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="9.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  
+  <Dependencies>
+    <Dependency Name="CEP" Version="9.0"/>
+  </Dependencies>
+  
+  <DispatchInfoList>
+    <Extension Id="com.motionhelper.ae.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Motion Helper</Menu>
+          <Geometry>
+            <Size>
+              <Height>600</Height>
+              <Width>300</Width>
+            </Size>
+            <MinSize>
+              <Height>400</Height>
+              <Width>250</Width>
+            </MinSize>
+            <MaxSize>
+              <Height>800</Height>
+              <Width>400</Width>
+            </MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
