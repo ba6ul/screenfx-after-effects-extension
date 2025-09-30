@@ -80,83 +80,41 @@
     }
 
     // Create single keyframe at current time
-    function createSingleKeyframe(scaleValue) {
-        console.log('Creating single keyframe with scale:', scaleValue + '%');
+     function createSingleKeyframeOnSelectedLayer(scaleValue) {
+        console.log('Setting keyframe on selected layer with scale:', scaleValue + '%');
 
         const script = `
             (function() {
                 if (!app.project || !app.project.activeItem) {
                     return 'error:no_comp';
                 }
-                
                 var comp = app.project.activeItem;
                 if (!(comp instanceof CompItem)) {
                     return 'error:not_comp';
                 }
-                
-                app.beginUndoGroup("Update Zoom Keyframe");
-                
+                if (comp.selectedLayers.length === 0) {
+                    return 'error:no_layer_selected'; // New error for slider
+                }
+
+                app.beginUndoGroup("Set Scale/Position Keyframe");
+
                 try {
-                    var adjustmentLayer = null;
-                    var transform = null;
-                    var createNewLayer = true;
-                    
-                    // Check if there's a selected layer with name "Zoom | Cont"
-                    if (comp.selectedLayers && comp.selectedLayers.length > 0) {
-                        var selectedLayer = comp.selectedLayers[0];
-                        if (selectedLayer.name.toLowerCase() === "zoom | cont") {
-                            adjustmentLayer = selectedLayer;
-                            createNewLayer = false;
-                            
-                            // Check if Transform effect already exists
-                            for (var i = 1; i <= adjustmentLayer.Effects.numProperties; i++) {
-                                var effect = adjustmentLayer.Effects(i);
-                                if (effect.matchName === "ADBE Geometry2") {
-                                    transform = effect;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    
-                    // If no suitable layer found, create new one
-                    if (createNewLayer) {
-                        adjustmentLayer = comp.layers.addSolid([1, 1, 1], "Zoom | Cont", comp.width, comp.height, 1.0);
-                        adjustmentLayer.adjustmentLayer = true;
-                    }
-                    
-                    // Add Transform effect if it doesn't exist
-                    if (!transform) {
-                        transform = adjustmentLayer.Effects.addProperty("ADBE Geometry2");
-                    }
-                   
-                    // Get transform properties
-                    var anchor = transform.property("ADBE Geometry2-0001");   // Anchor Point
-                    var position = transform.property("ADBE Geometry2-0002"); // Position  
-                    var scale = transform.property("ADBE Geometry2-0003");    // Scale (Uniform)
-                    
-                    // If uniform scale doesn't exist, try individual scale
-                    if (!scale) {
-                        scale = transform.property("ADBE Geometry2-0004");    // Scale
-                    }
-                   
-                    // Set anchor point to center of composition
-                    var centerX = comp.width / 2;
-                    var centerY = comp.height / 2;
-                    anchor.setValue([centerX, centerY]);
-                    
-                    // Get current time
+                    var selectedLayer = comp.selectedLayers[0];
                     var currentTime = comp.time;
-                    
-                    // Create/update keyframe at current time
-                    scale.setValueAtTime(currentTime, ${scaleValue});
-                    position.setValueAtTime(currentTime, [centerX, centerY]);
-                    
-                    if (createNewLayer) {
-                        return 'success:new_layer_single';
-                    } else {
-                        return 'success:existing_layer_single';
-                    }
+                    var newScaleValue = parseFloat(${scaleValue});
+
+                    // Get the native transform properties of the selected layer
+                    var scaleProp = selectedLayer.transform.scale;
+                    var positionProp = selectedLayer.transform.position;
+
+                    // Create keyframes at the current time
+                    // Scale is an array [x, y, z?], so we set [value, value] for uniform scaling
+                    scaleProp.setValueAtTime(currentTime, [newScaleValue, newScaleValue]);
+
+                    // Keyframe the current position without changing its value
+                    positionProp.setValueAtTime(currentTime, positionProp.valueAtTime(currentTime, false));
+
+                    return 'success:keyframe_set';
                 } catch (error) {
                     return 'error:' + error.toString();
                 } finally {
@@ -165,19 +123,17 @@
             })();
         `;
 
-        csInterface.evalScript(script, function (result) {  
+        csInterface.evalScript(script, function (result) {   
             if (result === 'error:no_comp') {
                 updateStatus('Error: No active composition');
             } else if (result === 'error:not_comp') {
                 updateStatus('Error: Please select a composition');
+            } else if (result === 'error:no_layer_selected') {
+                updateStatus('Error: Select a layer to keyframe'); // New status message
             } else if (result.startsWith('error:')) {
                 updateStatus('Error creating keyframe: ' + result.substring(6));
-            } else if (result === 'success:new_layer_single') {
-                updateStatus('Keyframe created on new "Zoom | Cont" layer');
-            } else if (result === 'success:existing_layer_single') {
-                updateStatus('Keyframe updated on "Zoom | Cont" layer');
-            } else {
-                updateStatus('Keyframe created successfully');
+            } else if (result === 'success:keyframe_set') {
+                updateStatus('Keyframe set on selected layer'); // New status message
             }
         });
     }
